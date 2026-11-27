@@ -31,7 +31,7 @@ Chép từng thư mục trong `skills/` vào nơi lưu skill của bạn (hoặc
 python -m http.server 8000 --directory web   # mở http://localhost:8000
 ```
 Triển khai: repo đã có workflow `.github/workflows/pages.yml` tự đăng thư mục `web/` lên GitHub Pages mỗi lần push `main` (Settings → Pages → Source = **GitHub Actions**). Đổi `?v=` trong `web/index.html` khi cập nhật để bust cache.
-Tab "Kết quả quét" đọc file `scan.json` do Python tạo (`--out`), xử lý trong trình duyệt.
+Tab "Kết quả quét": bấm "Chạy demo" để xem thử bằng dữ liệu mẫu, hoặc chọn nhiều file CSV của bạn (tên file = mã). Quét, xếp hạng ETF và backtest chạy hoàn toàn trong trình duyệt.
 
 ## Giới hạn cần biết
 Lợi suất/biến động là giả định minh họa. Backtest quá khứ không đảm bảo tương lai. Biểu phí, mã ETF và nguồn dữ liệu phải do bạn tự kiểm tra.

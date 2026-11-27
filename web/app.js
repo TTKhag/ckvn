@@ -1,4 +1,5 @@
 import { DEFAULTS, project, allocation, dca, planTrade, reserveGate } from "./logic.js";
+import * as M from "./market.js";
 
 const $ = (id) => document.getElementById(id);
 const vnd = (x) => (x == null || isNaN(x) ? "–" : Math.round(x).toLocaleString("vi-VN") + " đ");
@@ -122,21 +123,56 @@ function renderReserve() {
       out.append(msg(r.ok ? "ok" : "bad", r.ok ? "Hồ sơ đủ điều kiện để BẠN xem xét. Cần bạn tự xác nhận rõ ràng; đây không phải khuyến nghị." : "Hồ sơ chưa đạt: giữ nguyên quỹ dự phòng."));
     } }, "Đánh giá hồ sơ"), out);
 }
+let loaded = null; // { map, sample }
+function miniChart(values, label) {
+  const W = 640, H = 200, P = { l: 56, r: 10, t: 10, b: 20 }, max = Math.max(...values) * 1.05, min = Math.min(...values) * 0.95, n = values.length - 1;
+  const NS = "http://www.w3.org/2000/svg", el = (t, a) => { const e = document.createElementNS(NS, t); for (const [k, v] of Object.entries(a)) e.setAttribute(k, v); return e; };
+  const x = (i) => P.l + ((W - P.l - P.r) * i) / n, y = (v) => H - P.b - ((H - P.t - P.b) * (v - min)) / (max - min);
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": label });
+  for (let g = 0; g <= 3; g++) { const v = min + ((max - min) * g) / 3, t = el("text", { x: 4, y: y(v) + 4, "font-size": 10, fill: "currentColor", "fill-opacity": 0.6 }); t.textContent = (v / 1e6).toFixed(1) + "tr"; svg.append(el("line", { x1: P.l, x2: W - P.r, y1: y(v), y2: y(v), stroke: "currentColor", "stroke-opacity": 0.12 }), t); }
+  svg.append(el("polyline", { fill: "none", stroke: "#0b5fff", "stroke-width": 2, points: values.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ") }));
+  return svg;
+}
 function renderScan() {
-  const t = $("tab-scan"); t.replaceChildren(); const out = h("div");
-  const fi = h("input", { type: "file", accept: "application/json" });
+  const t = $("tab-scan"); t.replaceChildren();
+  const out = h("div"), status = h("div"), fi = h("input", { type: "file", accept: ".csv,text/csv", multiple: "multiple" });
+  const draw = () => {
+    out.replaceChildren(); if (!loaded) return;
+    const s = state(), minAdv = 5e9, { map, sample } = loaded;
+    if (sample) out.append(msg("warn", "DỮ LIỆU MẪU: giả lập ngẫu nhiên, KHÔNG phải thị trường thật. Chỉ để xem công cụ hoạt động thế nào."));
+    const sc = M.scan(map, minAdv), et = M.etfRank(map), f1 = (x) => (x * 100).toFixed(1) + "%";
+    out.append(h("h3", {}, "1. Quét theo tuần: ứng viên để nghiên cứu (không phải khuyến nghị)"),
+      table(["Mã", "Điểm", "Giá", "GTGD 20 phiên", "12 tuần", "26 tuần", "RSI tuần", "ATR%", "Lý do"],
+        sc.rows.map((r) => [r.sym, h("b", {}, r.score), Math.round(r.close).toLocaleString("vi-VN"), (r.adv / 1e9).toFixed(1) + " tỷ", f1(r.ret12), f1(r.ret26), r.rsi.toFixed(0), f1(r.atrPct), r.why.join("; ") || "–"])),
+      h("h3", {}, "2. Xếp hạng theo xu hướng (dùng so sánh ETF)"),
+      table(["#", "Mã", "26 tuần", "Trên MA30 tuần", "Biến động/năm", "Sụt giảm tối đa 1 năm", "Ghi chú"],
+        et.rows.map((r) => [r.rank, r.sym, f1(r.ret26), h("span", { class: r.aboveMa30 ? "ok" : "bad" }, r.aboveMa30 ? "Có" : "Không"), f1(r.volAnn), f1(r.mdd1y), r.flags.join("; ") || "–"])),
+      h("p", { class: "hint" }, "Premium/discount so với iNAV cần tự kiểm tra; phí quỹ và tracking difference cũng cần tự tra."));
+    const errs = { ...sc.errors }; if (Object.keys(errs).length) out.append(msg("bad", "Mã lỗi dữ liệu: " + Object.entries(errs).map(([k, v]) => `${k}: ${v}`).join(" · ")));
+    const bt = h("div"), topn = h("input", { type: "number", min: 1, max: 5, value: 2, id: "bn" });
+    out.append(h("h3", {}, "3. Backtest xoay vòng top-N theo tuần (đã trừ phí, thuế, trượt giá; không margin)"),
+      h("label", {}, "Số mã giữ cùng lúc (top-N)", topn),
+      h("button", { class: "act", onclick: () => {
+        bt.replaceChildren();
+        try {
+          const r = M.backtest(map, { capital: s.capital * (1 - s.reserve), topN: Number(topn.value) || 2, costs: s.costs });
+          bt.append(table(["Số tuần", "Giá trị cuối", "Tổng lợi nhuận", "CAGR", "Sụt giảm tối đa", "Số lệnh", "Tỷ lệ thắng", "Phí + thuế", "Giữ đều các mã"],
+            [[r.weeks, vnd(r.final), f1(r.total), f1(r.cagr), f1(r.mdd), r.trades, r.winRate == null ? "–" : f1(r.winRate), vnd(r.fees), f1(r.bench)]]),
+            miniChart(r.curve, "Đường vốn backtest"), msg("warn", "Kết quả quá khứ không đảm bảo tương lai (có thể overfit, dữ liệu có thể thiếu điều chỉnh cổ tức/chia tách). Vốn backtest = 80% tổng vốn (đã trừ quỹ dự phòng 20%)."));
+        } catch (e) { bt.append(msg("bad", e.message)); }
+      } }, "Chạy backtest"), bt);
+  };
+  const setLoaded = (map, sample, note) => { loaded = { map, sample }; status.replaceChildren(msg("ok", note)); draw(); };
   fi.addEventListener("change", async () => {
-    out.replaceChildren(); const f = fi.files[0]; if (!f) return;
-    try {
-      const j = JSON.parse(await f.text()), rows = j.rows;
-      if (Array.isArray(rows) && rows.length) {
-        const cols = Object.keys(rows[0]).filter((k) => !["reasons", "flags"].includes(k));
-        out.append(table(cols.concat(["ghi chú"]), rows.map((r) => cols.map((c) => typeof r[c] === "number" ? (Math.abs(r[c]) < 5 && c !== "score" && c !== "rank" ? pct(r[c]) : Math.round(r[c]).toLocaleString("vi-VN")) : String(r[c])).concat([[...(r.reasons || []), ...(r.flags || [])].join("; ")]))));
-        if (j.note) out.append(h("p", { class: "hint" }, j.note));
-      } else out.append(h("pre", {}, JSON.stringify(j, null, 2).slice(0, 4000)));
-    } catch { out.append(msg("bad", "File không phải JSON hợp lệ. Hãy tạo bằng: python -m vn_invest --out scan.json scan")); }
+    const map = {}, errs = [];
+    for (const f of fi.files) { try { map[f.name.replace(/\.[^.]+$/, "").toUpperCase()] = M.parseCsv(await f.text()); } catch (e) { errs.push(`${f.name}: ${e.message}`); } }
+    status.replaceChildren(); errs.forEach((e) => status.append(msg("bad", e)));
+    if (Object.keys(map).length) setLoaded(map, false, `Đã nạp ${Object.keys(map).length} mã từ CSV (xử lý trong trình duyệt, không tải lên đâu cả).`);
   });
-  t.append(h("h2", {}, "Xem kết quả quét/ETF từ Python"), h("p", { class: "hint" }, "Chạy: python -m vn_invest --out scan.json scan  (hoặc etf). Rồi chọn file bên dưới. File được đọc ngay trong trình duyệt, không tải lên đâu cả."), fi, out);
+  t.append(h("h2", {}, "Quét cổ phiếu, xếp hạng ETF, backtest"),
+    h("p", {}, "Xem thử ngay bằng dữ liệu mẫu, hoặc nạp file CSV của bạn (mỗi mã một file, tên file là mã, ví dụ FPT.csv; cột date, open, high, low, close, volume; cần ≥ 1 năm dữ liệu ngày, backtest cần ≥ 60 tuần trùng nhau)."),
+    h("button", { class: "act", onclick: () => setLoaded(M.loadSample(), true, "Đã nạp 6 mã dữ liệu mẫu (4 cổ phiếu + 2 ETF giả lập).") }, "Chạy demo bằng dữ liệu mẫu"),
+    h("label", { style: "margin-top:10px" }, "Hoặc chọn nhiều file CSV của bạn", fi), status, out);
 }
 
 // ---- wiring
