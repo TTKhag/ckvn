@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+data/cache/
+data/*.csv
+journal.csv
+scan.json
+.env

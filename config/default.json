@@ -1,0 +1,36 @@
+{
+  "_note": "Tham số mặc định. Các mục đánh dấu ASSUMPTION là giả định minh họa, hãy tự kiểm tra và chỉnh theo thực tế.",
+  "capital_total": 10000000,
+  "monthly_contribution": 2000000,
+  "reserve_pct": 0.20,
+  "use_margin": false,
+  "goal": { "name": "Mua xe", "target_vnd": 120000000, "years": 4 },
+  "costs": {
+    "broker_fee_pct": 0.0015,
+    "sell_tax_pct": 0.001,
+    "slippage_pct": 0.002,
+    "min_fee_vnd": 0,
+    "_note": "ASSUMPTION: phí môi giới VPS cần bạn kiểm tra biểu phí thực tế; thuế bán 0,1%."
+  },
+  "returns": {
+    "low": 0.05, "base": 0.09, "high": 0.13,
+    "equity_vol": 0.22, "cash_rate": 0.045, "inflation": 0.035,
+    "stress_drawdown": 0.35, "stress_year": 2,
+    "_note": "ASSUMPTION: giả định minh họa, không phải dự báo."
+  },
+  "risk": {
+    "risk_per_trade_pct": 0.02,
+    "stop_pct_default": 0.08,
+    "min_reward_risk": 2.0,
+    "satellite_max_pct_of_total": 0.20,
+    "satellite_drawdown_pause": 0.15,
+    "profile_drawdown_tolerance": { "conservative": 0.15, "balanced": 0.25, "growth": 0.35 },
+    "_note": "Theo thông lệ phổ biến: rủi ro 1-2%/lệnh (chọn mức 2% vì vốn nhỏ, lô 100 cp), cắt lỗ 7-8%, tỷ lệ R:R tối thiểu 2."
+  },
+  "scanner": { "min_adv_vnd": 5000000000, "lot_size": 100 },
+  "reserve_gate": { "max_single_pct_of_reserve": 0.25, "max_loss_pct_of_total": 0.01, "min_thesis_chars": 60 },
+  "etf_universe": ["E1VFVN30", "FUEVFVND", "FUESSVFL", "FUEMAV30", "FUEKIV30", "FUEIP100", "FUEDCMID"],
+  "etf_note": "Danh sách mã ETF cần bạn kiểm tra lại trên sàn trước khi dùng.",
+  "watchlist": ["VCB", "FPT", "HPG", "MWG", "ACB", "VNM", "SSI", "MBB"],
+  "benchmark": "VN30"
+}

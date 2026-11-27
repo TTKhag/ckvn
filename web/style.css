@@ -1,0 +1,14 @@
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1c2430;--mut:#667085;--line:#e3e7ee;--acc:#0b5fff;--ok:#067647;--bad:#b42318;--warn:#b54708}
+@media (prefers-color-scheme:dark){:root{--bg:#10141b;--card:#171d27;--ink:#e8edf5;--mut:#9aa6b8;--line:#263041;--acc:#6ea0ff;--ok:#47cd89;--bad:#f97066;--warn:#fdb022}}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header,main,.panel,nav,footer{max-width:960px;margin:0 auto;padding:0 16px}header{padding-top:20px}h1{margin:0;font-size:22px}.sub{margin:2px 0 12px;color:var(--mut)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:12px}h2{font-size:16px;margin:0 0 8px}h3{font-size:14px;margin:14px 0 6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}label{display:flex;flex-direction:column;font-size:13px;color:var(--mut);gap:3px}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;width:100%}.tri{display:flex;gap:6px}
+nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px}nav button{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:7px 12px;border-radius:999px;cursor:pointer;white-space:nowrap}nav button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.tab{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:12px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}th,td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}th{color:var(--mut);font-weight:600}
+.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}.hint{color:var(--mut);font-size:13px;margin:8px 0 0}.box{border-left:3px solid var(--warn);padding:6px 10px;margin:8px 0;background:var(--bg)}
+button.act{background:var(--acc);color:#fff;border:0;border-radius:6px;padding:8px 14px;cursor:pointer;margin-top:10px}svg{width:100%;height:auto;max-height:300px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--mut);margin-top:4px}.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}
+footer{color:var(--mut);font-size:12.5px;padding:10px 16px 28px}
